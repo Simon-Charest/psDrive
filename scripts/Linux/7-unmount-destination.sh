@@ -1,7 +1,7 @@
 #!/bin/bash
-# Step 6: write everything to the destination drive and unmount it, so both drives can be unplugged.
-# Usage: sudo ./6-unmount-destination.sh DRIVE
-#   DRIVE  destination drive, such as sdb (see lsblk)
+# Step 7: write everything to the destination drive and unmount it, so both drives can be unplugged.
+# Usage: sudo ./7-unmount-destination.sh DRIVE
+#   DRIVE  destination drive, such as sdb (see ./1-list-drives.sh)
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 require_root "$@"

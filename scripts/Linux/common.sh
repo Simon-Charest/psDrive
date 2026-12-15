@@ -15,9 +15,9 @@ require_root() {
 # Turn sda or /dev/sda into /dev/sda, and make sure it is a whole drive, not a partition
 resolve_disk() {
     local name=${1#/dev/}
-    [ -n "$name" ] || die "Missing drive name, such as sda (see lsblk)."
+    [ -n "$name" ] || die "Missing drive name, such as sda (see ./1-list-drives.sh)."
     case $name in *[!a-z0-9]*) die "Invalid drive name: $1 (give sda, not a path)." ;; esac
-    [ -b "/dev/$name" ] || die "/dev/$name not found (see lsblk)."
+    [ -b "/dev/$name" ] || die "/dev/$name not found (see ./1-list-drives.sh)."
     [ "$(lsblk -dno TYPE "/dev/$name")" = disk ] || die "/dev/$name is not a whole drive: give sda, not sda1."
     echo "/dev/$name"
 }
@@ -56,7 +56,7 @@ check_source() {
     lsblk -o NAME,TRAN,RO,SIZE,MODEL,SERIAL,MOUNTPOINT "$dev"
     echo
 
-    [ -f "$RULE" ] || warn "The USB lock is not active (step 1: sudo ./1-lock-usb.sh)."
+    [ -f "$RULE" ] || warn "The USB lock is not active (step 2: sudo ./2-lock-usb.sh)."
     [ "$(disk_field "$dev" TRAN)" = usb ] || warn "$dev is not a USB drive: the USB lock does not apply to it."
 
     for d in "$dev" $(partitions "$dev"); do
@@ -72,6 +72,6 @@ check_source() {
         warn "$dev is mounted: unmount it (sudo umount ...) before acquiring."
     fi
 
-    [ "$bad" -eq 0 ] || die "$dev is NOT locked. Do not acquire it: unplug it, run step 1, and plug it back in."
+    [ "$bad" -eq 0 ] || die "$dev is NOT locked. Do not acquire it: unplug it, run step 2, and plug it back in."
     ok "$dev is locked: safe to acquire."
 }

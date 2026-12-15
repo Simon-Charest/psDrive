@@ -1,7 +1,7 @@
 #!/bin/bash
-# Step 1: make USB drives read-only as soon as they are plugged in, and not mounted automatically.
+# Step 2: make USB drives read-only as soon as they are plugged in, and not mounted automatically.
 # Survives restarts. Drives already plugged in are not changed: unplug them and plug them back in.
-# Usage: sudo ./1-lock-usb.sh
+# Usage: sudo ./2-lock-usb.sh
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 require_root "$@"

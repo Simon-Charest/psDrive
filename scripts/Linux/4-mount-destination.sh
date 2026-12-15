@@ -1,8 +1,8 @@
 #!/bin/bash
-# Step 3: unlock the destination drive, mount it on /mnt/dest and create the case folder.
+# Step 4: unlock the destination drive, mount it on /mnt/dest and create the case folder.
 # Asks you to type the drive name first, so the source is not unlocked by mistake.
-# Usage: sudo ./3-mount-destination.sh DRIVE [CASE]
-#   DRIVE  destination drive, such as sdb (see lsblk). Mounts its first partition: give sdb2 for another one.
+# Usage: sudo ./4-mount-destination.sh DRIVE [CASE]
+#   DRIVE  destination drive, such as sdb (see ./1-list-drives.sh). Mounts its first partition: give sdb2 for another one.
 #   CASE   case folder created on it (default: case01)
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
@@ -22,7 +22,7 @@ dev=$(resolve_disk "$name")
 case_name=${2:-case01}
 
 is_system_disk "$dev" && die "$dev holds the running Linux: it cannot be the destination."
-mountpoint -q "$MNT" && die "$MNT is already in use: run step 6 (6-unmount-destination.sh) first."
+mountpoint -q "$MNT" && die "$MNT is already in use: run step 7 (7-unmount-destination.sh) first."
 
 lsblk -o NAME,TRAN,RO,SIZE,MODEL,SERIAL,MOUNTPOINT "$dev"
 echo

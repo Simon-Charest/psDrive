@@ -1,8 +1,8 @@
 #!/bin/bash
-# Step 5: check the image against its stored hashes, and the source against the SHA-256 in the log.
+# Step 6: check the image against its stored hashes, and the source against the SHA-256 in the log.
 # Reads the whole source drive again: takes about as long as the acquisition.
-# Usage: sudo ./5-verify.sh [options] DRIVE
-#   DRIVE        source drive, such as sda (see lsblk)
+# Usage: sudo ./6-verify.sh [options] DRIVE
+#   DRIVE        source drive, such as sda (see ./1-list-drives.sh)
 #   -C CASE      case number (default: case01)
 #   -E EVIDENCE  evidence number (default: EV01)
 #   -t TARGET    image path, no extension (default: /mnt/dest/CASE/evidence, such as /mnt/dest/case01/ev01)
