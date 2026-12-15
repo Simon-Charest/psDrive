@@ -15,6 +15,9 @@ set -euo pipefail
 if [ $# -eq 1 ]; then
     dev=$(resolve_disk "$1")
     set -- "$dev"
+else
+    # All drives except empty ones (0 bytes), such as unused nbd devices or empty card readers
+    set -- $(lsblk -e 1,7 -dbnpo NAME,SIZE | awk '$2 > 0 { print $1 }')
 fi
 
 # -e 1,7 hides RAM disks and loop devices (snaps)
