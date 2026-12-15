@@ -30,7 +30,15 @@ shift $((OPTIND - 1))
 
 dev=$(resolve_disk "$1")
 target=$(image_path "$2" "$case_number" "$evidence")
-[ -f "$target.E01" ] || die "$target.E01 not found: give the same -C, -E and destination as step 4."
+if [ ! -f "$target.E01" ]; then
+    fail "$target.E01 not found: give the same -C, -E and destination as step 4."
+    found=$(find "$2" -maxdepth 3 -name '*.E01' 2> /dev/null | sort || true)
+    if [ -n "$found" ]; then
+        echo "Images found under $2 (DESTINATION/CASE/evidence.E01 = -C CASE -E EVIDENCE ... DESTINATION):"
+        echo "$found" | sed 's/^/  /'
+    fi
+    exit 1
+fi
 bad=0
 
 # The image matches the hashes stored inside it
