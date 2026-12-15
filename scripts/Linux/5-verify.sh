@@ -1,11 +1,11 @@
 #!/bin/bash
 # Step 5: check the image against its stored hashes, and the source against the SHA-256 in the log.
 # Reads the whole source drive again: takes about as long as the acquisition.
-# Usage: sudo ./5-verify.sh [options] DRIVE
-#   DRIVE        source drive, such as sda (see ./1-list-drives.sh)
-#   -C CASE      case number (default: case01)
-#   -E EVIDENCE  evidence number (default: EV01)
-#   -t TARGET    image path, no extension (default: /mnt/dest/CASE/evidence, such as /mnt/dest/case01/ev01)
+# Usage: sudo ./5-verify.sh [options] SOURCE DESTINATION
+#   SOURCE       source drive, such as sda (see ./1-list-drives.sh)
+#   DESTINATION  folder given to 4-acquire.sh, such as /mnt/dest or /mnt/storage
+#   -C CASE      case number (default: case01), same as step 4
+#   -E EVIDENCE  evidence number (default: EV01), same as step 4
 # Must be run (./script.sh), not sourced (. script.sh): sourcing would close your shell on the first error
 if [ "${BASH_SOURCE[0]}" != "$0" ]; then
     echo "[FAILED] Run it as ./${BASH_SOURCE[0]##*/}, not with \". \"." >&2
@@ -17,22 +17,20 @@ require_root "$@"
 
 case_number=case01
 evidence=EV01
-target=
 
-while getopts "C:E:t:" opt; do
+while getopts "C:E:" opt; do
     case $opt in
         C) case_number=$OPTARG ;;
         E) evidence=$OPTARG ;;
-        t) target=$OPTARG ;;
-        *) die "Usage: sudo $0 [-C CASE] [-E EVIDENCE] [-t TARGET] DRIVE" ;;
+        *) die "Usage: sudo $0 [-C CASE] [-E EVIDENCE] SOURCE DESTINATION" ;;
     esac
 done
 shift $((OPTIND - 1))
-[ $# -eq 1 ] || die "Usage: sudo $0 [options] DRIVE (such as sda)"
+[ $# -eq 2 ] || die "Usage: sudo $0 [options] SOURCE DESTINATION (such as sda /mnt/dest)"
 
 dev=$(resolve_disk "$1")
-[ -n "$target" ] || target=$(default_target "$case_number" "$evidence")
-[ -f "$target.E01" ] || die "$target.E01 not found: give the image path with -t."
+target=$(image_path "$2" "$case_number" "$evidence")
+[ -f "$target.E01" ] || die "$target.E01 not found: give the same -C, -E and destination as step 4."
 bad=0
 
 # The image matches the hashes stored inside it

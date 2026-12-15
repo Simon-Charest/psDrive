@@ -44,9 +44,9 @@ is_mounted() {
     lsblk -lno MOUNTPOINT "$1" | grep -q .
 }
 
-# Default image path, without extension: /mnt/dest/case01/ev01
-default_target() {
-    echo "$MNT/$1/$(echo "$2" | tr '[:upper:]' '[:lower:]')"
+# Image path, without extension, from DESTINATION CASE EVIDENCE: /mnt/dest case01 EV01 -> /mnt/dest/case01/ev01
+image_path() {
+    echo "${1%/}/$2/$(echo "$3" | tr '[:upper:]' '[:lower:]')"
 }
 
 # Drives that are not empty (0 bytes, such as unused nbd devices or empty card readers), without RAM disks and loop devices

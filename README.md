@@ -151,19 +151,20 @@ Then plug in the destination and find it the same way (sdb below). It arrives lo
 sudo ./3-mount-destination.sh sdb case01
 ```
 
-If the destination is an internal disk instead, skip `3-mount-destination.sh` and give `4-acquire.sh` and `5-verify.sh` a folder on it with `-t`, such as `-t ~/cases/case01/ev01`.
+If the destination is an internal disk instead, skip `3-mount-destination.sh` and give `4-acquire.sh` and `5-verify.sh` a folder on it as the destination, such as `/mnt/storage`.
 
 ### 4. Acquire
 
-Checks the source again (stops if it is not read-only), then creates `/mnt/dest/case01/ev01.E01` (`.E02`, ...) and `ev01.log` (hashes and read errors). The description defaults to the drive's model, size and serial.
+Give the source drive, then the destination folder. Checks the source again (stops if it is not read-only), warns if the destination is not on a separate drive or may be too small, then creates `DESTINATION/case01/ev01.E01` (`.E02`, ...) and `ev01.log` (hashes and read errors). The description defaults to the drive's model, size and serial.
 
 ```bash
 # An acquisition takes hours. Over SSH, a dropped connection would kill it, so run it inside tmux
 tmux new -s acquire
 
-sudo ./4-acquire.sh -C case01 -E EV01 -e "Your Name" sda
+# Source sda, destination /mnt/dest (step 3): creates /mnt/dest/case01/ev01.E01
+sudo ./4-acquire.sh -C case01 -E EV01 -e "Your Name" sda /mnt/dest
 
-# All options: -C case, -E evidence, -e examiner, -D description, -N notes, -t image path without extension
+# All options: -C case, -E evidence, -e examiner, -D description, -N notes
 
 # To leave tmux with the acquisition still running: Ctrl+B, then D
 # To come back: tmux attach -t acquire
@@ -174,8 +175,8 @@ sudo ./4-acquire.sh -C case01 -E EV01 -e "Your Name" sda
 Checks that the image matches the hashes stored inside it, and that the source did not change (its SHA-256 must match the one in `ev01.log`), then shows the case details stored in the image. Reads the whole source again: takes about as long as the acquisition.
 
 ```bash
-# Same -C and -E (or -t) as step 4
-sudo ./5-verify.sh -C case01 -E EV01 sda
+# Same -C, -E, source and destination as step 4
+sudo ./5-verify.sh -C case01 -E EV01 sda /mnt/dest
 ```
 
 ### 6. Unmount the destination and unplug both drives
