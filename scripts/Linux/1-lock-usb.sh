@@ -1,0 +1,15 @@
+#!/bin/bash
+# Step 1: make USB drives read-only as soon as they are plugged in, and not mounted automatically.
+# Survives restarts. Drives already plugged in are not changed: unplug them and plug them back in.
+# Usage: sudo ./1-lock-usb.sh
+set -euo pipefail
+. "$(dirname "$0")/common.sh"
+require_root "$@"
+
+echo 'ACTION=="add", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", SUBSYSTEMS=="usb", ENV{UDISKS_AUTO}="0", RUN+="/usr/sbin/blockdev --setro /dev/%k"' > "$RULE"
+udevadm control --reload-rules
+ok "USB drives plugged in from now on are read-only and not mounted automatically."
+
+for d in $(lsblk -dnpo NAME,TRAN | awk '$2 == "usb" { print $1 }'); do
+    [ "$(blockdev --getro "$d")" = 1 ] || warn "$d is already plugged in and still writable: unplug it and plug it back in."
+done

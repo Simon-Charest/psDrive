@@ -90,15 +90,16 @@ For drives connected now, `AllDrives` is mostly a loop: it runs the same Windows
 
 ## Linux (Ubuntu)
 
-`scripts/set-usb-readonly.sh` makes every USB drive read-only as soon as it is plugged in (enclosures, docks, sticks), and stops the desktop from mounting it. Run it once, before plugging in the drives: it survives restarts. The kernel then refuses every write to them (`blockdev --setro`), including mounting, which can replay a journal or clear a "dirty" flag.
+The scripts in `scripts/Linux` follow the 7 steps below. Give drives by name, such as `sda` (from `lsblk`), never a partition such as `sda1`. Run them with `sudo`. The first lines of each script explain its options.
+
+Step 1 makes every USB drive read-only as soon as it is plugged in (enclosures, docks, sticks), and stops the desktop from mounting it. Run it once, before plugging in the drives: it survives restarts. The kernel then refuses every write to them (`blockdev --setro`), including mounting, which can replay a journal or clear a "dirty" flag.
 
 This is a software write blocker. For evidence that may go to court, prefer a hardware write blocker on the source, and use this as a second layer.
 
 ### Setup (once)
 
 ```bash
-cd ~/source/psDrive/scripts
-chmod +x set-usb-readonly.sh
+cd ~/source/psDrive/scripts/Linux
 
 # ewfacquire (E01 images) and tmux (keeps the acquisition running if SSH drops)
 sudo apt install ewf-tools tmux
@@ -118,8 +119,8 @@ sudo mount /dev/sdX1 /mnt
 
 ```bash
 # USB drives plugged in from now on are read-only and not mounted automatically.
-# Drives already plugged in are not changed: unplug them and plug them back in.
-sudo ./set-usb-readonly.sh
+# Drives already plugged in are not changed: unplug them and plug them back in (the script warns about them).
+sudo ./1-lock-usb.sh
 ```
 
 ### 2. Plug in the source drive and check it
@@ -127,50 +128,34 @@ sudo ./set-usb-readonly.sh
 Only checks: nothing here writes to the evidence.
 
 ```bash
-# Find the source (sdX below): it must show RO 1 = read-only (its partitions are locked with it)
-lsblk -o NAME,TRAN,RO,SIZE,MODEL,SERIAL
-
-# Must print 1
-sudo blockdev --getro /dev/sdX
+# Find the source: lsblk -o NAME,TRAN,RO,SIZE,MODEL,SERIAL
+# Fails unless the drive and all its partitions are read-only
+sudo ./2-check-source.sh sda
 ```
 
 ### 3. Plug in the destination drive and unlock it
 
-It arrives locked like any USB drive (sdY below: check with `lsblk` that it is NOT the source).
+It arrives locked like any USB drive. The script shows it and asks you to type its name before unlocking it: check that it is NOT the source.
 
 ```bash
-sudo blockdev --setrw /dev/sdY
-sudo mkdir -p /mnt/dest
-sudo mount /dev/sdY1 /mnt/dest
-sudo mkdir -p /mnt/dest/case01
+# Unlocks sdb, mounts its first partition on /mnt/dest, and creates /mnt/dest/case01
+# (give sdb2 to mount another partition, and a second argument for another case folder)
+sudo ./3-mount-destination.sh sdb case01
 ```
 
-If the destination is an internal disk instead, skip this step and use a folder on it, such as `~/cases/case01`, in the next steps.
+If the destination is an internal disk instead, skip this step and give `4-acquire.sh` and `5-verify.sh` a folder on it with `-t`, such as `-t ~/cases/case01/ev01`.
 
 ### 4. Acquire
+
+Checks the source again (stops if it is not read-only), then creates `/mnt/dest/case01/ev01.E01` (`.E02`, ...) and `ev01.log` (hashes and read errors). The description defaults to the drive's model, size and serial.
 
 ```bash
 # An acquisition takes hours. Over SSH, a dropped connection would kill it, so run it inside tmux
 tmux new -s acquire
 
-args=(
-  -u                                              # unattended: no prompts
-  -t /mnt/dest/case01/ev01                        # output path, no extension (.E01, .E02, ...)
-  -C "case01"                                     # case number
-  -E "EV01"                                       # evidence number
-  -e "Your Name"                                  # examiner
-  -D "BRAND MODEL SIZE, serial XXXX"              # description
-  -N "USB enclosure, udev read-only rule active"  # notes
-  -f encase6                                      # E01 version (FTK Imager reads it)
-  -c deflate:fast                                 # compression: good speed/size balance
-  -d sha256                                       # add SHA-256 (MD5 is always computed)
-  -m fixed                                        # media type: fixed disk
-  -M physical                                     # whole physical disk, not a partition
-  -S 4GiB                                         # size of each .E0x segment
-  -l /mnt/dest/case01/ev01.log                    # log: hashes and read errors
-  /dev/sdX                                        # source drive (must show RO 1 in lsblk)
-)
-sudo ewfacquire "${args[@]}"
+sudo ./4-acquire.sh -C case01 -E EV01 -e "Your Name" sda
+
+# All options: -C case, -E evidence, -e examiner, -D description, -N notes, -t image path without extension
 
 # To leave tmux with the acquisition still running: Ctrl+B, then D
 # To come back: tmux attach -t acquire
@@ -178,22 +163,17 @@ sudo ewfacquire "${args[@]}"
 
 ### 5. Verify
 
+Checks that the image matches the hashes stored inside it, and that the source did not change (its SHA-256 must match the one in `ev01.log`), then shows the case details stored in the image. Reads the whole source again: takes about as long as the acquisition.
+
 ```bash
-# The image matches the hashes stored inside it
-sudo ewfverify -d sha256 /mnt/dest/case01/ev01.E01
-
-# The source did not change: must match the SHA-256 in ev01.log
-sudo sha256sum /dev/sdX
-
-# Show the case details and hashes stored in the image
-ewfinfo /mnt/dest/case01/ev01.E01
+# Same -C and -E (or -t) as step 4
+sudo ./5-verify.sh -C case01 -E EV01 sda
 ```
 
 ### 6. Unmount the destination and unplug both drives
 
 ```bash
-sync
-sudo umount /mnt/dest
+sudo ./6-unmount-destination.sh sdb
 ```
 
 ### 7. Unlock USB drives (optional)
@@ -201,7 +181,7 @@ sudo umount /mnt/dest
 Only if USB drives should behave normally again. Drives still plugged in stay as they are until unplugged.
 
 ```bash
-sudo ./set-usb-readonly.sh --undo
+sudo ./7-unlock-usb.sh
 ```
 
 ---

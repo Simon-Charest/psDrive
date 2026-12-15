@@ -1,0 +1,77 @@
+# Shared settings and helpers, sourced by the other scripts: do not run it directly.
+
+RULE=/etc/udev/rules.d/99-usb-readonly.rules
+MNT=/mnt/dest
+
+ok()   { echo "[  OK  ] $*"; }
+warn() { echo "[ WARN ] $*" >&2; }
+fail() { echo "[FAILED] $*" >&2; }
+die()  { fail "$*"; exit 1; }
+
+require_root() {
+    [ "$(id -u)" -eq 0 ] || die "Run it with sudo: sudo $0 $*"
+}
+
+# Turn sda or /dev/sda into /dev/sda, and make sure it is a whole drive, not a partition
+resolve_disk() {
+    local name=${1#/dev/}
+    [ -n "$name" ] || die "Missing drive name, such as sda (see lsblk)."
+    case $name in *[!a-z0-9]*) die "Invalid drive name: $1 (give sda, not a path)." ;; esac
+    [ -b "/dev/$name" ] || die "/dev/$name not found (see lsblk)."
+    [ "$(lsblk -dno TYPE "/dev/$name")" = disk ] || die "/dev/$name is not a whole drive: give sda, not sda1."
+    echo "/dev/$name"
+}
+
+# One lsblk column of the drive itself, without padding
+disk_field() {
+    lsblk -dno "$2" "$1" | sed 's/^ *//; s/ *$//'
+}
+
+# The drive's partitions, such as /dev/sda1 /dev/sda2
+partitions() {
+    lsblk -lnpo NAME,TYPE "$1" | awk '$2 == "part" { print $1 }'
+}
+
+# True if the drive (or anything on it, such as LVM) holds the running Linux
+is_system_disk() {
+    local root
+    root=$(findmnt -no SOURCE / | sed 's/\[.*//')
+    lsblk -lnpo NAME "$1" | grep -qxF "$root"
+}
+
+# True if anything on the drive is mounted
+is_mounted() {
+    lsblk -lno MOUNTPOINT "$1" | grep -q .
+}
+
+# Default image path, without extension: /mnt/dest/case01/ev01
+default_target() {
+    echo "$MNT/$1/$(echo "$2" | tr '[:upper:]' '[:lower:]')"
+}
+
+# Check that the source drive and its partitions are read-only. Writes nothing. Exits if not safe.
+check_source() {
+    local dev=$1 bad=0 d
+
+    lsblk -o NAME,TRAN,RO,SIZE,MODEL,SERIAL,MOUNTPOINT "$dev"
+    echo
+
+    [ -f "$RULE" ] || warn "The USB lock is not active (step 1: sudo ./1-lock-usb.sh)."
+    [ "$(disk_field "$dev" TRAN)" = usb ] || warn "$dev is not a USB drive: the USB lock does not apply to it."
+
+    for d in "$dev" $(partitions "$dev"); do
+        if [ "$(blockdev --getro "$d")" = 1 ]; then
+            ok "$d is read-only."
+        else
+            fail "$d is WRITABLE."
+            bad=1
+        fi
+    done
+
+    if is_mounted "$dev"; then
+        warn "$dev is mounted: unmount it (sudo umount ...) before acquiring."
+    fi
+
+    [ "$bad" -eq 0 ] || die "$dev is NOT locked. Do not acquire it: unplug it, run step 1, and plug it back in."
+    ok "$dev is locked: safe to acquire."
+}
