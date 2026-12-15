@@ -1,6 +1,6 @@
 #!/bin/bash
-# Step 7: write everything to the destination drive and unmount it, so both drives can be unplugged.
-# Usage: sudo ./7-unmount-destination.sh DRIVE
+# Step 6: write everything to the destination drive and unmount it, so both drives can be unplugged.
+# Usage: sudo ./6-unmount-destination.sh DRIVE
 #   DRIVE  destination drive, such as sdb (see ./1-list-drives.sh)
 # Must be run (./script.sh), not sourced (. script.sh): sourcing would close your shell on the first error
 if [ "${BASH_SOURCE[0]}" != "$0" ]; then

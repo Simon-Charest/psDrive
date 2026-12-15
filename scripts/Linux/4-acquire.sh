@@ -1,7 +1,7 @@
 #!/bin/bash
-# Step 5: acquire the source drive into an E01 image (ewfacquire), after checking it is read-only.
+# Step 4: acquire the source drive into an E01 image (ewfacquire), after checking it is read-only.
 # Takes hours: over SSH, run it inside tmux (tmux new -s acquire) so a dropped connection does not kill it.
-# Usage: sudo ./5-acquire.sh [options] DRIVE
+# Usage: sudo ./4-acquire.sh [options] DRIVE
 #   DRIVE           source drive, such as sda (see ./1-list-drives.sh)
 #   -C CASE         case number (default: case01)
 #   -E EVIDENCE     evidence number (default: EV01)
@@ -68,4 +68,4 @@ args=(
 ewfacquire "${args[@]}"
 
 ok "Image: $target.E01, log: $target.log"
-echo "Next: sudo $(dirname "$0")/6-verify.sh -t $target ${dev#/dev/}"
+echo "Next: sudo $(dirname "$0")/5-verify.sh -t $target ${dev#/dev/}"

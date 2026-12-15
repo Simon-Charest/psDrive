@@ -49,18 +49,58 @@ default_target() {
     echo "$MNT/$1/$(echo "$2" | tr '[:upper:]' '[:lower:]')"
 }
 
+# Drives that are not empty (0 bytes, such as unused nbd devices or empty card readers), without RAM disks and loop devices
+nonempty_disks() {
+    lsblk -e 1,7 -dbnpo NAME,SIZE | awk '$2 > 0 { print $1 }'
+}
+
+# True if the drive or partition is read-only (works without sudo)
+is_readonly() {
+    [ "$(lsblk -dno RO "$1" | tr -d ' ')" = 1 ]
+}
+
+# Table of the given drives and their partitions, with a STATUS column: read-only or writable
+drive_table() {
+    local -a name=(NAME) tran=(TRAN) size=(SIZE) model=(MODEL) serial=(SERIAL) status=(STATUS) mount=(MOUNTPOINT)
+    local line NAME TYPE TRAN RO SIZE MODEL SERIAL MOUNTPOINT i
+    local wn=0 wt=0 ws=0 wm=0 wr=0 wu=0
+
+    # -P prints KEY="value" pairs, with unsafe characters escaped, so eval only sets these variables
+    while IFS= read -r line; do
+        eval "$line"
+        if [ "$TYPE" = disk ]; then name+=("$NAME"); else name+=("  $NAME"); fi
+        tran+=("$TRAN") size+=("$SIZE") model+=("$MODEL") serial+=("$SERIAL") mount+=("$MOUNTPOINT")
+        if [ "$RO" = 1 ]; then status+=(read-only); else status+=(writable); fi
+    done < <(lsblk -e 1,7 -Po NAME,TYPE,TRAN,RO,SIZE,MODEL,SERIAL,MOUNTPOINT "$@")
+
+    for i in "${!name[@]}"; do
+        [ ${#name[i]}   -le $wn ] || wn=${#name[i]}
+        [ ${#tran[i]}   -le $wt ] || wt=${#tran[i]}
+        [ ${#size[i]}   -le $ws ] || ws=${#size[i]}
+        [ ${#model[i]}  -le $wm ] || wm=${#model[i]}
+        [ ${#serial[i]} -le $wr ] || wr=${#serial[i]}
+        [ ${#status[i]} -le $wu ] || wu=${#status[i]}
+    done
+    for i in "${!name[@]}"; do
+        printf "%-*s  %-*s  %*s  %-*s  %-*s  %-*s  %s\n" \
+            $wn "${name[i]}" $wt "${tran[i]}" $ws "${size[i]}" $wm "${model[i]}" \
+            $wr "${serial[i]}" $wu "${status[i]}" "${mount[i]}"
+    done
+}
+
 # Check that the source drive and its partitions are read-only. Writes nothing. Exits if not safe.
 check_source() {
     local dev=$1 bad=0 d
 
-    lsblk -o NAME,TRAN,RO,SIZE,MODEL,SERIAL,MOUNTPOINT "$dev"
+    drive_table "$dev"
     echo
 
+    is_system_disk "$dev" && die "$dev holds the running Linux: it cannot be the source."
     [ -f "$RULE" ] || warn "The USB lock is not active (step 2: sudo ./2-lock-usb.sh)."
     [ "$(disk_field "$dev" TRAN)" = usb ] || warn "$dev is not a USB drive: the USB lock does not apply to it."
 
     for d in "$dev" $(partitions "$dev"); do
-        if [ "$(blockdev --getro "$d")" = 1 ]; then
+        if is_readonly "$d"; then
             ok "$d is read-only."
         else
             fail "$d is WRITABLE."

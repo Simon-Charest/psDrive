@@ -90,7 +90,7 @@ For drives connected now, `AllDrives` is mostly a loop: it runs the same Windows
 
 ## Linux (Ubuntu)
 
-The scripts in `scripts/Linux` follow the 8 steps below. Give drives by name, such as `sda` (step 1 lists them), never a partition such as `sda1`. Run them with `sudo`, except step 1, which works either way. The first lines of each script explain its options.
+The scripts in `scripts/Linux` follow the 7 steps below. Give drives by name, such as `sda` (step 1 lists them), never a partition such as `sda1`. Run them with `sudo`, except step 1, which works either way. The first lines of each script explain its options.
 
 Step 2 makes every USB drive read-only as soon as it is plugged in (enclosures, docks, sticks), and stops the desktop from mounting it. Run it once, before plugging in the drives: it survives restarts. The kernel then refuses every write to them (`blockdev --setro`), including mounting, which can replay a journal or clear a "dirty" flag.
 
@@ -115,15 +115,15 @@ sudo dd if=/dev/zero of=/dev/sdX bs=512 count=1 seek=2048 oflag=direct
 sudo mount /dev/sdX1 /mnt
 ```
 
-### 1. List drives
+### 1. List drives (and check the source)
 
-Shows each drive (`sda`, `sdb`, ...) with its partitions, connection (`TRAN`: `usb`), read-only flag (`RO`: 1 = read-only), size, model and serial, and whether the USB lock is active. Changes nothing. Run it whenever you need a drive's name: before and after plugging in each drive, the new line is that drive.
+Shows each drive (`sda`, `sdb`, ...) and its partitions with connection (`TRAN`: `usb`), size, model, serial, **STATUS** (`read-only` or `writable`) and mount point, and whether the USB lock is active. Changes nothing. Run it whenever you need a drive's name: before and after plugging in each drive, the new line is that drive.
 
 ```bash
 # All drives
 ./1-list-drives.sh
 
-# Only one drive
+# One drive, checked as the source: fails unless it and all its partitions are read-only
 ./1-list-drives.sh sda
 ```
 
@@ -135,29 +135,25 @@ Shows each drive (`sda`, `sdb`, ...) with its partitions, connection (`TRAN`: `u
 sudo ./2-lock-usb.sh
 ```
 
-### 3. Plug in the source drive and check it
+### 3. Plug in both drives, check the source and unlock the destination
 
-Only checks: nothing here writes to the evidence.
+Plug in the source first, find it with `./1-list-drives.sh` (sda below) and check it. Only checks: nothing here writes to the evidence.
 
 ```bash
-# Find the source with ./1-list-drives.sh (sda below)
-# Fails unless the drive and all its partitions are read-only
-sudo ./3-check-source.sh sda
+./1-list-drives.sh sda
 ```
 
-### 4. Plug in the destination drive and unlock it
-
-Find it with `./1-list-drives.sh` (sdb below). It arrives locked like any USB drive. The script shows it and asks you to type its name before unlocking it: check that it is NOT the source.
+Then plug in the destination and find it the same way (sdb below). It arrives locked like any USB drive. The script shows it and asks you to type its name before unlocking it: check that it is NOT the source.
 
 ```bash
 # Unlocks sdb, mounts its first partition on /mnt/dest, and creates /mnt/dest/case01
 # (give sdb2 to mount another partition, and a second argument for another case folder)
-sudo ./4-mount-destination.sh sdb case01
+sudo ./3-mount-destination.sh sdb case01
 ```
 
-If the destination is an internal disk instead, skip this step and give `5-acquire.sh` and `6-verify.sh` a folder on it with `-t`, such as `-t ~/cases/case01/ev01`.
+If the destination is an internal disk instead, skip `3-mount-destination.sh` and give `4-acquire.sh` and `5-verify.sh` a folder on it with `-t`, such as `-t ~/cases/case01/ev01`.
 
-### 5. Acquire
+### 4. Acquire
 
 Checks the source again (stops if it is not read-only), then creates `/mnt/dest/case01/ev01.E01` (`.E02`, ...) and `ev01.log` (hashes and read errors). The description defaults to the drive's model, size and serial.
 
@@ -165,7 +161,7 @@ Checks the source again (stops if it is not read-only), then creates `/mnt/dest/
 # An acquisition takes hours. Over SSH, a dropped connection would kill it, so run it inside tmux
 tmux new -s acquire
 
-sudo ./5-acquire.sh -C case01 -E EV01 -e "Your Name" sda
+sudo ./4-acquire.sh -C case01 -E EV01 -e "Your Name" sda
 
 # All options: -C case, -E evidence, -e examiner, -D description, -N notes, -t image path without extension
 
@@ -173,27 +169,27 @@ sudo ./5-acquire.sh -C case01 -E EV01 -e "Your Name" sda
 # To come back: tmux attach -t acquire
 ```
 
-### 6. Verify
+### 5. Verify
 
 Checks that the image matches the hashes stored inside it, and that the source did not change (its SHA-256 must match the one in `ev01.log`), then shows the case details stored in the image. Reads the whole source again: takes about as long as the acquisition.
 
 ```bash
-# Same -C and -E (or -t) as step 5
-sudo ./6-verify.sh -C case01 -E EV01 sda
+# Same -C and -E (or -t) as step 4
+sudo ./5-verify.sh -C case01 -E EV01 sda
 ```
 
-### 7. Unmount the destination and unplug both drives
+### 6. Unmount the destination and unplug both drives
 
 ```bash
-sudo ./7-unmount-destination.sh sdb
+sudo ./6-unmount-destination.sh sdb
 ```
 
-### 8. Unlock USB drives (optional)
+### 7. Unlock USB drives (optional)
 
 Only if USB drives should behave normally again. Drives still plugged in stay as they are until unplugged.
 
 ```bash
-sudo ./8-unlock-usb.sh
+sudo ./7-unlock-usb.sh
 ```
 
 ---
