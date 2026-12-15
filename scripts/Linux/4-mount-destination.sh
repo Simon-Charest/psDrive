@@ -4,6 +4,11 @@
 # Usage: sudo ./4-mount-destination.sh DRIVE [CASE]
 #   DRIVE  destination drive, such as sdb (see ./1-list-drives.sh). Mounts its first partition: give sdb2 for another one.
 #   CASE   case folder created on it (default: case01)
+# Must be run (./script.sh), not sourced (. script.sh): sourcing would close your shell on the first error
+if [ "${BASH_SOURCE[0]}" != "$0" ]; then
+    echo "[FAILED] Run it as ./${BASH_SOURCE[0]##*/}, not with \". \"." >&2
+    return 1
+fi
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 require_root "$@"

@@ -9,6 +9,11 @@
 #   -D DESCRIPTION  description (default: model, size and serial of the drive)
 #   -N NOTES        notes (default: "USB, udev read-only rule active")
 #   -t TARGET       image path, no extension (default: /mnt/dest/CASE/evidence, such as /mnt/dest/case01/ev01)
+# Must be run (./script.sh), not sourced (. script.sh): sourcing would close your shell on the first error
+if [ "${BASH_SOURCE[0]}" != "$0" ]; then
+    echo "[FAILED] Run it as ./${BASH_SOURCE[0]##*/}, not with \". \"." >&2
+    return 1
+fi
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 require_root "$@"

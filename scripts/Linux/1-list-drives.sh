@@ -3,6 +3,11 @@
 # Changes nothing, and works without sudo.
 # Usage: ./1-list-drives.sh [DRIVE]
 #   DRIVE  only this drive, such as sda (default: all drives)
+# Must be run (./script.sh), not sourced (. script.sh): sourcing would close your shell on the first error
+if [ "${BASH_SOURCE[0]}" != "$0" ]; then
+    echo "[FAILED] Run it as ./${BASH_SOURCE[0]##*/}, not with \". \"." >&2
+    return 1
+fi
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 [ $# -le 1 ] || die "Usage: $0 [DRIVE] (such as sda)"
