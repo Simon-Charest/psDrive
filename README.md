@@ -158,8 +158,17 @@ If the destination is an internal disk instead, skip `3-mount-destination.sh` an
 Give the source drive, then the destination folder. Checks the source again (stops if it is not read-only), warns if the destination is not on a separate drive or may be too small, then creates `DESTINATION/case01/ev01.E01` (a single file, split into `.E02`, ... only on FAT32) and `ev01.log` (hashes and read errors). The description defaults to the drive's model, size and serial.
 
 ```bash
-# An acquisition takes hours. Over SSH, a dropped connection would kill it, so run it inside tmux
+# Open and run the acquisition through a tmux session since it takes hours. A dropped SSH session would kill the process.
 tmux new -s acquire
+
+# List tmux sessions.
+tmux ls
+
+# Prints name of current tmux session.
+tmux display-message -p '#S'
+
+# Close a tmux session.
+tmux kill-session -t acquire
 
 # Source sda, destination /mnt/dest (step 3): creates /mnt/dest/case01/ev01.E01
 sudo ./4-acquire.sh -C case01 -E EV01 -e "Your Name" sda /mnt/dest
