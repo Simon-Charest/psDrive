@@ -155,7 +155,7 @@ If the destination is an internal disk instead, skip `3-mount-destination.sh` an
 
 ### 4. Acquire
 
-Give the source drive, then the destination folder. Checks the source again (stops if it is not read-only), warns if the destination is not on a separate drive or may be too small, then creates `DESTINATION/case01/ev01.E01` (`.E02`, ...) and `ev01.log` (hashes and read errors). The description defaults to the drive's model, size and serial.
+Give the source drive, then the destination folder. Checks the source again (stops if it is not read-only), warns if the destination is not on a separate drive or may be too small, then creates `DESTINATION/case01/ev01.E01` (a single file, split into `.E02`, ... only on FAT32) and `ev01.log` (hashes and read errors). The description defaults to the drive's model, size and serial.
 
 ```bash
 # An acquisition takes hours. Over SSH, a dropped connection would kill it, so run it inside tmux
@@ -177,6 +177,56 @@ Checks that the image matches the hashes stored inside it, and that the source d
 ```bash
 # Same -C, -E, source and destination as step 4
 sudo ./5-verify.sh -C case01 -E EV01 sda /mnt/dest
+```
+
+#### Example output
+
+```text
+Read: 931 GiB (1000204886016 bytes) in 24 minute(s) and 47 second(s) with 641 MiB/s (672632741 bytes/second).
+
+MD5 hash stored in file:                0123456789abcdef0123456789abcdef
+MD5 hash calculated over data:          0123456789abcdef0123456789abcdef
+SHA256 hash stored in file:             N/A
+SHA256 hash calculated over data:       0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+ewfverify: SUCCESS
+[  OK  ] The image matches its stored hashes.
+Hashing /dev/sda ...
+Source SHA-256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+[  OK  ] The source matches the SHA-256 in /mnt/dest/case01/ev01.log: it did not change.
+
+ewfinfo 20140816
+
+Acquiry information
+        Case number:            case01
+        Description:            KINGSTON SNV3S1000G 931.5G, serial 0123456789ABCDEF
+        Examiner name:          Jane Doe
+        Evidence number:        EV01
+        Notes:                  USB, udev read-only rule active
+        Acquisition date:       Tue Dec 15 13:59:50 2026
+        System date:            Tue Dec 15 13:59:50 2026
+        Operating system used:  Linux
+        Software version used:  20140816
+        Password:               N/A
+
+EWF information
+        File format:            EnCase 6
+        Sectors per chunk:      64
+        Error granularity:      64
+        Compression method:     deflate
+        Compression level:      good (fast) compression
+
+Media information
+        Media type:             fixed disk
+        Is physical:            yes
+        Bytes per sector:       512
+        Number of sectors:      1953525168
+        Media size:             931 GiB (1000204886016 bytes)
+
+Digest hash information
+        MD5:                    0123456789abcdef0123456789abcdef
+
+[  OK  ] Verification passed.
 ```
 
 ### 6. Unmount the destination and unplug both drives

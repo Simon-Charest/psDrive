@@ -4,7 +4,8 @@
 # Usage: sudo ./4-acquire.sh [options] SOURCE DESTINATION
 #   SOURCE          source drive, such as sda (see ./1-list-drives.sh)
 #   DESTINATION     folder that receives the image, such as /mnt/dest (step 3) or /mnt/storage:
-#                   creates DESTINATION/CASE/evidence.E01 (.E02, ...) and .log, such as /mnt/dest/case01/ev01.E01
+#                   creates DESTINATION/CASE/evidence.E01 and .log, such as /mnt/dest/case01/ev01.E01
+#                   (one .E01 for the whole drive; on FAT32, which cannot hold a file over 4 GiB: .E01, .E02, ...)
 #   -C CASE         case number (default: case01)
 #   -E EVIDENCE     evidence number (default: EV01)
 #   -e EXAMINER     examiner (default: your user name)
@@ -59,9 +60,17 @@ if [ "$free" -lt "$needed" ]; then
 fi
 mkdir -p "$(dirname "$target")"
 
+# One .E01 for the whole drive: a segment twice the drive's size, as compression of
+# random data can add a little. EnCase 6 allows segments of up to 7.9 EiB.
+segment=$((needed * 2))
+if [ "$(findmnt -no FSTYPE -T "$dest")" = vfat ]; then
+    warn "$dest is FAT32, which cannot hold a file over 4 GiB: the image is split into 4 GiB files (.E01, .E02, ...)."
+    segment=4GiB
+fi
+
 args=(
     -u                    # unattended: no prompts
-    -t "$target"          # output path, no extension (.E01, .E02, ...)
+    -t "$target"          # output path, no extension (.E01)
     -C "$case_number"     # case number
     -E "$evidence"        # evidence number
     -e "$examiner"        # examiner
@@ -72,7 +81,7 @@ args=(
     -d sha256             # add SHA-256 (MD5 is always computed)
     -m fixed              # media type: fixed disk
     -M physical           # whole physical disk, not a partition
-    -S 4GiB               # size of each .E0x segment
+    -S "$segment"         # segment size: larger than the drive, so a single .E01
     -l "$target.log"      # log: hashes and read errors
     "$dev"                # source drive
 )
